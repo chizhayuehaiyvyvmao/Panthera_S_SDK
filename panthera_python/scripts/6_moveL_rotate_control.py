@@ -66,7 +66,7 @@ def main():
 
     # ========== 示例1: 绕 Z 轴旋转 45° ==========
     print("\n" + "="*60)
-    print("示例2: 保持位置不变，绕 Z 轴旋转 45°")
+    print("示例1: 保持位置不变，绕 Z 轴旋转 45°")
     print("="*60)
 
     # 保持位置不变，只改变姿态
@@ -86,18 +86,19 @@ def main():
 
     time.sleep(1)
 
-    # ========== 示例2: 绕 Y 轴旋转 45° ==========
+    # ========== 示例2: 绕 Y 轴旋转 10° ==========
     print("\n" + "="*60)
-    print("示例2: 保持位置不变，绕 Y 轴旋转 45°")
+    print("示例2: 保持位置不变，绕 Y 轴旋转 10°")
     print("="*60)
 
     # 获取当前姿态
     current_fk = robot.forward_kinematics()
+    current_pos = np.array(current_fk['position'])
     current_rot = current_fk['rotation']
 
-    # 在当前姿态基础上，绕 Y 轴旋转 45°
-    additional_rot = robot.rotation_matrix_from_euler(0, np.pi/4, 0)
-    # 右乘，使用的是末端坐标系旋转，观察机械臂末端可以看出明显效果（绕着末端坐标系的y轴旋转了45度）
+    # 在当前姿态基础上，绕 Y 轴旋转 10°
+    additional_rot = robot.rotation_matrix_from_euler(0, np.deg2rad(10), 0)
+    # 右乘，使用的是末端坐标系旋转，观察机械臂末端可以看出明显效果（绕着末端坐标系的y轴旋转了10度）
     target_rot_2 = current_rot @ additional_rot
     print_orientation_info(target_rot_2, "目标姿态")
 
@@ -122,6 +123,7 @@ def main():
 
     # 获取当前姿态
     current_fk = robot.forward_kinematics()
+    current_pos = np.array(current_fk['position'])
     current_rot = current_fk['rotation']
 
     # 在当前姿态基础上，绕 X 轴旋转 -45°

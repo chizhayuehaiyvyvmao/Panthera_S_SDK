@@ -43,7 +43,8 @@ def main():
     Leader_gripper_velocity = Leader.get_current_vel_gripper()
     Follower_gripper = Follower.get_current_state_gripper()
     gripper_torque = Follower.get_friction_compensation(Leader_gripper_velocity, 0.06, 0.0, 0.15) - Follower_gripper.torque*0.5
-    tor_diff[np.abs(gripper_torque) < 0.2] = 0
+    if abs(float(gripper_torque)) < 0.2:
+        gripper_torque = 0.0
     Leader.gripper_control_MIT(1.5, 0, gripper_torque, 0.2, 0.02)
     Follower.gripper_control_MIT(Leader_gripper_positions, Leader_gripper_velocity, 0, gripper_kp, gripper_kd)
 
@@ -74,20 +75,20 @@ if __name__ == "__main__":
     gripper_kp = 4.0
     gripper_kd = 0.4
     # 库伦摩擦系数 Fc (Nm) - 恒定摩擦力，与速度大小无关
-    Fc = np.array([0.15, 0.12, 0.12, 0.12, 0.04, 0.04])
+    Fc = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     # 粘性摩擦系数 Fv (Nm·s/rad) - 线性速度相关摩擦系数
     Fv = np.array([
-        0.05,  # 关节1
-        0.05,   # 关节2
-        0.05,   # 关节3
-        0.03,  # 关节4
-        0.02,  # 关节5
-        0.02   # 关节6
+        0.0,  # 关节1
+        0.0,   # 关节2
+        0.0,   # 关节3
+        0.0,  # 关节4
+        0.0,  # 关节5
+        0.0   # 关节6
     ])
     # 速度阈值 (rad/s) - 低于此速度时不使用库伦摩擦项
     # 建议值：0.01-0.05 rad/s
     vel_threshold = 0.02
-    tor_threshold = np.array([0.5, 1.0, 1.0, 0.5, 0.3, 0.3])
+    tor_threshold = np.array([0.5, 0.5, 0.5, 0.5, 0.3, 0.3])
 
     try:
         while(1):

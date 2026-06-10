@@ -8,15 +8,61 @@ import time
 import numpy as np
 from Panthera_lib import Panthera
 
+
+# 电机坐标到URDF坐标的方向映射。
+# 注意：URDF里的axis负号不一定等于电机读数需要反号，必须按实际手感/单关节测试标定。
+MOTOR_TO_URDF_SIGN = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+GRAVITY_GAIN = np.array([0.9, 0.8, 0.8, 0.7, 0.5, 0.9])
+FRICTION_GAIN = np.array([0.5, 0.5, 0.5, 0.2, 0.0, 0.5])
+
+# 和单独重力补偿脚本保持一致，避免总力矩跳变导致顶手/卡顿。
+CONTROL_PERIOD = 0.002
+TORQUE_FILTER_ALPHA = 0.2
+TORQUE_RATE_LIMIT = np.array([20.0, 20.0, 20.0, 10.0, 2.0, 2.0])
+LOG_INTERVAL = 0.2
+
+
+def motor_to_urdf_joint(values):
+    return np.asarray(values) * MOTOR_TO_URDF_SIGN
+
+
+def urdf_to_motor_torque(values):
+    return np.asarray(values) * MOTOR_TO_URDF_SIGN
+
+
+def smooth_torque(target_tor):
+    global filtered_tau, last_update_time
+
+    now = time.monotonic()
+    if last_update_time is None:
+        dt = CONTROL_PERIOD
+        filtered_tau = np.zeros_like(target_tor)
+    else:
+        dt = min(max(now - last_update_time, CONTROL_PERIOD), 0.02)
+    last_update_time = now
+
+    low_pass_tau = filtered_tau + TORQUE_FILTER_ALPHA * (target_tor - filtered_tau)
+    max_step = TORQUE_RATE_LIMIT[: len(target_tor)] * dt
+    filtered_tau = filtered_tau + np.clip(low_pass_tau - filtered_tau, -max_step, max_step)
+    return filtered_tau.copy()
+
+
 def main():
+    global last_log_time
+
+    loop_start = time.monotonic()
+    # 获取当前关节位置和速度
+    pos = robot.get_current_pos()
+
     # 获取当前关节速度
     vel = robot.get_current_vel()
 
-    # 获取重力补偿力矩
-    tau_gravity = robot.get_Gravity()
+    # 获取重力补偿力矩：先转到URDF坐标计算，再转回电机坐标发送
+    tau_gravity_urdf = robot.get_Gravity(motor_to_urdf_joint(pos))
+    tau_gravity = GRAVITY_GAIN * urdf_to_motor_torque(tau_gravity_urdf)
 
-    # 计算摩擦力补偿力矩
-    tau_friction = robot.get_friction_compensation(vel, Fc, Fv, vel_threshold)
+    # 计算摩擦力补偿力矩（按电机速度方向补偿）
+    tau_friction = FRICTION_GAIN * robot.get_friction_compensation(vel, Fc, Fv, vel_threshold)
 
     # 总补偿力矩 = 重力补偿 + 摩擦力补偿
     tau_total = tau_gravity + tau_friction
@@ -24,18 +70,24 @@ def main():
     # 力矩限幅（基于电机规格）
     tau_limit = np.array([15.0, 30.0, 30.0, 15.0, 5.0, 5.0])
     tau_total = np.clip(tau_total, -tau_limit, tau_limit)
+    tau_send = smooth_torque(tau_total)
 
     # 发送控制指令
-    robot.pos_vel_tqe_kp_kd(zero_pos, zero_vel, tau_total, zero_kp, zero_kd)
+    robot.pos_vel_tqe_kp_kd(zero_pos, zero_vel, tau_send, zero_kp, zero_kd)
 
     # 打印信息
-    print(f"速度: {vel}")
-    print(f"重力补偿: {tau_gravity}")
-    print(f"摩擦补偿: {tau_friction}")
-    print(f"总补偿力矩: {tau_total}")
-    print("-" * 60)
+    now = time.monotonic()
+    if now - last_log_time >= LOG_INTERVAL:
+        print(f"速度: {vel}")
+        print(f"URDF重力补偿: {tau_gravity_urdf}")
+        print(f"重力补偿: {tau_gravity}")
+        print(f"摩擦补偿: {tau_friction}")
+        print(f"目标总补偿力矩: {tau_total}")
+        print(f"发送总补偿力矩: {tau_send}")
+        print("-" * 60)
+        last_log_time = now
 
-    time.sleep(0.005)
+    time.sleep(max(0.0, CONTROL_PERIOD - (time.monotonic() - loop_start)))
 
 
 if __name__ == "__main__":
@@ -79,6 +131,9 @@ if __name__ == "__main__":
     zero_vel = [0.0] * robot.motor_count
     zero_kp = [0.0] * robot.motor_count
     zero_kd = [0.0] * robot.motor_count
+    filtered_tau = None
+    last_update_time = None
+    last_log_time = 0.0
 
     print("=" * 60)
     print("重力 + 摩擦力补偿控制启动")
@@ -86,6 +141,9 @@ if __name__ == "__main__":
     print(f"库伦摩擦系数 Fc: {Fc}")
     print(f"粘性摩擦系数 Fv: {Fv}")
     print(f"速度阈值: {vel_threshold} rad/s")
+    print(f"电机到URDF方向映射: {MOTOR_TO_URDF_SIGN}")
+    print(f"重力补偿增益: {GRAVITY_GAIN}")
+    print(f"摩擦补偿增益: {FRICTION_GAIN}")
     print("=" * 60)
     print("\n按 Ctrl+C 停止程序\n")
 
