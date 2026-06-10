@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 2.8.3)
 
-project(Panthera-HT_description)
+project(Panthera-HT_Mini_description)
 
 find_package(catkin REQUIRED)
 

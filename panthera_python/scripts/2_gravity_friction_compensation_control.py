@@ -10,12 +10,11 @@ from Panthera_lib import Panthera
 
 
 # 电机坐标到URDF坐标的方向映射。
-# 注意：URDF里的axis负号不一定等于电机读数需要反号，必须按实际手感/单关节测试标定。
 MOTOR_TO_URDF_SIGN = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
 GRAVITY_GAIN = np.array([0.9, 0.8, 0.8, 0.7, 0.5, 0.9])
 FRICTION_GAIN = np.array([0.5, 0.5, 0.5, 0.2, 0.0, 0.5])
 
-# 和单独重力补偿脚本保持一致，避免总力矩跳变导致顶手/卡顿。
+
 CONTROL_PERIOD = 0.002
 TORQUE_FILTER_ALPHA = 0.2
 TORQUE_RATE_LIMIT = np.array([20.0, 20.0, 20.0, 10.0, 2.0, 2.0])

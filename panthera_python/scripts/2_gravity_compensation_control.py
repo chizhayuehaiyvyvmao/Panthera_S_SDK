@@ -7,15 +7,11 @@ import time
 import numpy as np
 from Panthera_lib import Panthera
 
-
-# 电机读数/力矩到 URDF 坐标的方向映射。
-# Mini 当前先不反 joint2：之前反号后大臂托不起来，说明至少 joint2 力矩方向不能这样改。
 MOTOR_TO_URDF_SIGN = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
 
-# 使用和现有重力/摩擦补偿脚本一致的重力补偿增益。
+
 GRAVITY_GAIN = np.array([0.9, 0.8, 0.8, 0.7, 0.5, 0.9])
 
-# Python 循环和总线不是严格实时的，直接发送跳变力矩会有顶手/卡顿感。
 CONTROL_PERIOD = 0.002
 TORQUE_FILTER_ALPHA = 0.2
 TORQUE_RATE_LIMIT = np.array([20.0, 20.0, 20.0, 10.0, 2.0, 2.0])
@@ -74,7 +70,7 @@ def main():
 
 if __name__ == "__main__":
     robot = Panthera()
-    # 创建零位置和零速度数组
+
     zero_pos = [0.0] * robot.motor_count
     zero_vel = [0.0] * robot.motor_count
     zero_kp = [0.0] * robot.motor_count

@@ -27,7 +27,7 @@ robot:
               tor_upper: 5
               tor_lower: -3
             motor2:
-              type: "6056_36"
+              type: "5047_36"
               id: 2
               name: "joint2"
               num: 2
@@ -38,7 +38,7 @@ robot:
               tor_upper: 5
               tor_lower: -3
             motor3:
-              type: "6056_36"
+              type: "5047_36"
               id: 3
               name: "joint3"
               num: 3
@@ -49,7 +49,7 @@ robot:
               tor_upper: 5
               tor_lower: -3
             motor4:
-              type: "5047_36"
+              type: "4438_30"
               id: 4
               name: "joint4"
               num: 4
@@ -60,7 +60,7 @@ robot:
               tor_upper: 5
               tor_lower: -3
             motor5:
-              type: "4438_30"
+              type: "3536_32"
               id: 5
               name: "joint5"
               num: 5
@@ -71,7 +71,7 @@ robot:
               tor_upper: 5
               tor_lower: -3
             motor6:
-              type: "4438_30"
+              type: "3536_32"
               id: 6
               name: "joint6"
               num: 6
