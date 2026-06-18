@@ -7,81 +7,52 @@ import time
 import numpy as np
 from Panthera_lib import Panthera
 
-MOTOR_TO_URDF_SIGN = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
-
-
-GRAVITY_GAIN = np.array([0.9, 0.8, 0.8, 0.7, 0.5, 0.9])
 
 CONTROL_PERIOD = 0.002
-TORQUE_FILTER_ALPHA = 0.2
-TORQUE_RATE_LIMIT = np.array([20.0, 20.0, 20.0, 10.0, 2.0, 2.0])
-LOG_INTERVAL = 0.2
+LOG_INTERVAL = 0.5
 GRIPPER_INTERVAL = 0.2
-
-
-def motor_to_urdf_joint(values):
-    return np.asarray(values) * MOTOR_TO_URDF_SIGN
-
-
-def urdf_to_motor_torque(values):
-    return np.asarray(values) * MOTOR_TO_URDF_SIGN
-
-
-def smooth_torque(target_tor):
-    global filtered_tor, last_update_time
-
-    now = time.monotonic()
-    if last_update_time is None:
-        dt = CONTROL_PERIOD
-        filtered_tor = np.zeros_like(target_tor)
-    else:
-        dt = min(max(now - last_update_time, CONTROL_PERIOD), 0.02)
-    last_update_time = now
-
-    low_pass_tor = filtered_tor + TORQUE_FILTER_ALPHA * (target_tor - filtered_tor)
-    max_step = TORQUE_RATE_LIMIT[: len(target_tor)] * dt
-    filtered_tor = filtered_tor + np.clip(low_pass_tor - filtered_tor, -max_step, max_step)
-    return filtered_tor.copy()
+last_log_time = 0.0
+last_gripper_time = 0.0
+last_overrun_log_time = 0.0
 
 
 def main():
-    global last_log_time, last_gripper_time
-
+    global last_log_time, last_gripper_time, last_overrun_log_time
     loop_start = time.monotonic()
+    robot.send_get_motor_state_cmd()
+    robot.motor_send_cmd()
     pos = robot.get_current_pos()
-    tor_urdf = robot.get_Gravity(motor_to_urdf_joint(pos))  # 调用函数获取重力补偿力矩
-    tor = GRAVITY_GAIN * urdf_to_motor_torque(tor_urdf)
+    urdf_q = np.asarray(pos)
+    tor = robot.get_Gravity(urdf_q)  # 调用函数获取重力补偿力矩
     # 力矩限幅（基于电机规格）
-    tau_limit = np.array([15.0, 30.0, 30.0, 15.0, 5.0, 5.0])
+    tau_limit = np.asarray(robot.max_torque)
     tor = np.clip(tor, -tau_limit, tau_limit)
-    tor_send = smooth_torque(tor)
-    robot.pos_vel_tqe_kp_kd(zero_pos, zero_vel, tor_send, zero_kp, zero_kd)
+    robot.pos_vel_tqe_kp_kd(zero_pos, zero_vel, tor, zero_kp, zero_kd)
     now = time.monotonic()
     if now - last_gripper_time >= GRIPPER_INTERVAL:
         robot.gripper_control_MIT(0,0,0,0,0)
         last_gripper_time = now
     if now - last_log_time >= LOG_INTERVAL:
-        print(f"URDF重力补偿力矩：", tor_urdf)
-        print(f"目标重力补偿力矩：", tor)
-        print(f"发送重力补偿力矩：", tor_send)
         last_log_time = now
-    time.sleep(max(0.0, CONTROL_PERIOD - (time.monotonic() - loop_start)))
+        print(f"当前位置：", pos)
+        print(f"URDF计算角：", urdf_q)
+        print(f"角度差值：", urdf_q - np.asarray(pos))
+        print(f"重力补偿力矩：", tor)
+    elapsed = time.monotonic() - loop_start
+    if elapsed > CONTROL_PERIOD and now - last_overrun_log_time >= 1.0:
+        last_overrun_log_time = now
+        print(f"控制周期超时：{elapsed * 1000:.2f} ms")
+    time.sleep(max(0.0, CONTROL_PERIOD - elapsed))
     #结束后电机会自动掉电，请注意安全！！
 
 if __name__ == "__main__":
     robot = Panthera()
-
+    # 创建零位置和零速度数组
     zero_pos = [0.0] * robot.motor_count
     zero_vel = [0.0] * robot.motor_count
     zero_kp = [0.0] * robot.motor_count
     zero_kd = [0.0] * robot.motor_count
     zero_tor = [0.0] * robot.motor_count #调试使用
-    filtered_tor = None
-    last_update_time = None
-    last_log_time = 0.0
-    last_gripper_time = 0.0
-    print(f"电机到URDF方向映射: {MOTOR_TO_URDF_SIGN}")
-    print(f"重力补偿增益: {GRAVITY_GAIN}")
     try:
         while(1):
             main()

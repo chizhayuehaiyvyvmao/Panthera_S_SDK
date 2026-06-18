@@ -60,8 +60,8 @@
    </joint>
    <link name="link2">
      <inertial>
-       <origin xyz="-0.07746234 -0.00182884 0.0002766" rpy="0 0 0" />
-       <mass value="0.5508467" />
+       <origin xyz="-0.07678856 0.0042489 0.00048794" rpy="0 0 0" />
+       <mass value="0.3" />
        <inertia ixx="0.00046204" ixy="-2e-07" ixz="-3.64e-06" iyy="0.00509202" iyz="2.9e-07" izz="0.0051569" />
      </inertial>
      <visual>
@@ -89,8 +89,8 @@
    </joint>
    <link name="link3">
      <inertial>
-       <origin xyz="0.10197828 -0.00429095 0.04415455" rpy="0 0 0" />
-       <mass value="0.38721758" />
+       <origin xyz="0.06858784 -0.00122324 0.03882928" rpy="0 0 0" />
+       <mass value="0.22097948" />
        <inertia ixx="0.00027342" ixy="2.487e-05" ixz="-0.00021623" iyy="0.00124567" iyz="-2.75e-06" izz="0.00123965" />
      </inertial>
      <visual>
@@ -118,8 +118,8 @@
    </joint>
    <link name="link4">
      <inertial>
-       <origin xyz="0.04587267 7.963e-05 0.03770644" rpy="0 0 0" />
-       <mass value="0.18869811" />
+       <origin xyz="0.0368751 0.00026326 0.02980666" rpy="0 0 0" />
+       <mass value="0.10488507" />
        <inertia ixx="0.00011674" ixy="1.26e-06" ixz="-5.173e-05" iyy="0.00014892" iyz="1.19e-06" izz="0.00013959" />
      </inertial>
      <visual>
@@ -147,8 +147,8 @@
    </joint>
    <link name="link5">
      <inertial>
-       <origin xyz="0.00291621 -8.938e-05 -0.02973743" rpy="0 0 0" />
-       <mass value="0.16642536" />
+       <origin xyz="0.00191179 -6.802e-05 -0.0256506" rpy="0 0 0" />
+       <mass value="0.08038505" />
        <inertia ixx="5.521e-05" ixy="-5e-08" ixz="1.93e-06" iyy="5.595e-05" iyz="-2e-07" izz="4.4e-05" />
      </inertial>
      <visual>
@@ -176,7 +176,7 @@
    </joint>
    <link name="link6">
      <inertial>
-       <origin xyz="0.06079392 -3.531e-05 1.273e-05" rpy="0 0 0" />
+       <origin xyz="0.06862507 -1.443e-05 -2.166e-06" rpy="0 0 0" />
        <mass value="0.35" />
        <inertia ixx="0.0008068" ixy="-4.6e-07" ixz="7e-08" iyy="0.00048383" iyz="2.504e-05" izz="0.00117954" />
      </inertial>
@@ -221,7 +221,7 @@
       </visual>
   </link> 
     <joint name="tcp_joint" type="fixed">
-      <origin xyz="0.165 0 0" rpy="0 0 0" />
+      <origin xyz="0.12233 0 0" rpy="0 0 0" />
       <parent link="link6" />
       <child link="tcp_link" />
       <axis xyz="0 1 0" />
